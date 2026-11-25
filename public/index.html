@@ -41,10 +41,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 </style></head><body><div class="w">
 <header class="hero"><img src="/icon-192.png" width="46" height="46" style="border-radius:11px" alt=""><h1>Scadenzario Globale<br><small>Scadenze a lungo termine collegate alle norme</small></h1>
-<button id="bAs" class="s">🚗 Veicoli e impianti</button><button id="bIcs" class="s">📅 Calendario</button><button id="bQr" class="s">📱 QR</button><button id="bNot" class="s">🔔 Avvisi</button><button id="bExp" class="s">⬇ Backup</button><button id="bImp" class="s">⬆ Ripristina</button>
+<button id="bAs" class="s">🚗 Veicoli e impianti</button><button id="bPk" class="s">📦 Lista a parte</button><button id="bIcs" class="s">📅 Calendario</button><button id="bQr" class="s">📱 QR</button><button id="bNot" class="s">🔔 Avvisi</button><button id="bExp" class="s">⬇ Backup</button><button id="bImp" class="s">⬆ Ripristina</button>
 <button class="p" id="bNew">＋ Nuova scadenza</button><input type="file" id="fImp" accept=".json" hidden></header>
-<div id="al"></div><div class="row" style="margin-bottom:8px"><span id="lc" class="note"></span><button class="s" id="bChk">🔎 Controlla ora</button></div><div class="tabs"><button class="chip on" data-t="d">Scadenze</button><button class="chip" data-t="r">Regole normative</button></div>
-<div id="vD"><div class="bar"><div class="row"><input type="search" id="q" placeholder="Cerca caldaia, targa, TARI, IMU…"><select id="fS"></select><select id="fV"><option value="g">Schede</option><option value="r">2 righe</option><option value="t">Cronologia</option></select></div>
+<div id="al"></div><div class="row" style="margin-bottom:8px"><span id="lc" class="note"></span><button class="s" id="bChk">🔎 Controlla ora</button><button class="s" id="bRem">🔔 Prova promemoria</button></div><div class="tabs"><button class="chip on" data-t="d">Scadenze</button><button class="chip" data-t="r">Regole normative</button></div>
+<div id="vD"><div class="bar"><div class="row"><input type="search" id="q" placeholder="Cerca caldaia, targa, TARI, IMU…"><select id="fS"></select><select id="fV"><option value="g">Schede</option><option value="r">2 righe</option><option value="t">Cronologia</option></select><select id="fSb"></select></div>
 <div class="row" id="fC"></div><div class="row" id="fT"></div></div>
 <div id="dash"></div><div id="sum" class="note" style="margin-bottom:10px"></div><div class="grid" id="list"></div></div>
 <div id="vR" hidden><p class="note">Ogni scadenza può essere collegata a una regola (intervallo + riferimento di legge). Se cambi l'intervallo di una regola, le scadenze collegate vengono ricalcolate dall'ultima esecuzione e marcate «Aggiornata per norma». I valori iniziali sono <b>indicativi</b>: verificali su fonti ufficiali (Gazzetta Ufficiale, Agenzia Entrate, ACI, tua Regione/Comune) e premi «Verificata» per registrare la data del controllo.</p><div style="overflow-x:auto"><table id="rt"></table></div></div>
@@ -66,6 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 <label>Targa / matricola / note<input id="aP"></label>
 <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="aX">Chiudi</button><button class="p" id="aAdd">Aggiungi</button></div></dialog>
 <dialog id="qdlg" style="text-align:center"><h2 style="margin:0 0 8px">Apri sul telefono</h2><div id="qS"></div><p class="note" id="qU" style="word-break:break-all"></p><p class="note">Inquadra il codice con la fotocamera, poi dal menu del browser scegli «Aggiungi a schermata Home» (su iPhone: Safari, Condividi).</p><button id="qX" class="p">Chiudi</button></dialog>
+<dialog id="pdlg"><h2 style="margin:0 0 8px">Lista a parte</h2><p class="note">Scadenze che non dipendono solo da te: sono nascoste dall'elenco, dal calendario e dai promemoria. Ripristinale quando servono.</p><div id="pL"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button id="pX">Chiudi</button></div></dialog>
 <dialog id="rdlg"><h2 id="rT" style="margin:0">Regola</h2>
 <label>Nome<input id="rN"></label><label>Intervallo (mesi)<input type="number" id="rI" min="0"></label>
 <label>Riferimento normativo / note<textarea id="rL" rows="3"></textarea></label>
@@ -93,16 +94,16 @@ const DEF_RULES=[
 {id:'r18',name:'Cedolare secca locazioni',cat:'Tributi e fisco',m:12,ref:'Art. 3 D.Lgs. 23/2011: acconto (di norma 30 novembre) e saldo (di norma 30 giugno).'},
 {id:'r13',name:'Passaporto',cat:'Documenti',m:120,ref:'Validità 10 anni per maggiorenni.'}];
 let S=load();
-function norm(s){s.assets=s.assets||[];DEF_RULES.forEach(d=>{if(!s.rules.some(r=>r.id==d.id))s.rules.push(JSON.parse(JSON.stringify(d)))});return s}
+function norm(s){s.assets=s.assets||[];s.parked=s.parked||[];DEF_RULES.forEach(d=>{if(!s.rules.some(r=>r.id==d.id))s.rules.push(JSON.parse(JSON.stringify(d)))});return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return norm(s)}catch(e){}return norm({items:[],rules:JSON.parse(JSON.stringify(DEF_RULES))})}
 let PIN=localStorage.getItem('scad_pin')||'',AL=[],tm;
 const api=(m,b)=>fetch('/api/dati',{method:m,headers:{'x-pin':PIN,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(()=>{if(PIN)api('PUT',{state:S}).catch(()=>{})},800)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(()=>{if(PIN)api('PUT',{state:S}).then(r=>{if(!r.ok)$('#lc').textContent='⚠ Salvataggio sul server non riuscito (codice '+r.status+')'}).catch(()=>{$('#lc').textContent='⚠ Server non raggiungibile: salvato solo su questo dispositivo'})},800)}
 async function sync(){if(location.protocol=='file:')return;
- if(!PIN){PIN=prompt("PIN dell'app (quello impostato in Netlify come APP_PIN)")||'';if(!PIN)return;localStorage.setItem('scad_pin',PIN)}
- try{const r=await api('GET');if(r.status==401){localStorage.removeItem('scad_pin');PIN='';alert('PIN errato');return}
- const j=await r.json();if(j.state&&j.state.items){S=norm(j.state);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else await api('PUT',{state:S});
- AL=j.alerts||[];alerts();$('#lc').textContent=j.meta&&j.meta.last?(j.meta.feeds?'Ultimo controllo automatico delle fonti ufficiali: '+fmt(j.meta.last.slice(0,10))+' ('+j.meta.feeds+' fonti)':'⚠ Controllo eseguito ma nessuna fonte configurata (variabile FEEDS)'):'Controllo automatico: ancora nessuna esecuzione'}catch(e){}}
+ if(!PIN){PIN=(prompt("PIN dell'app (quello impostato in Netlify come APP_PIN)")||'').trim();if(!PIN){$('#lc').textContent='📴 Modalità locale: senza PIN i dati restano solo su questo dispositivo e il controllo normativo non è attivo.';return}localStorage.setItem('scad_pin',PIN)}
+ try{const r=await api('GET');if(r.status==503){localStorage.removeItem('scad_pin');PIN='';alert('Sul server la variabile APP_PIN non risulta impostata (o il deploy non è stato rilanciato dopo averla aggiunta).');return}if(r.status==401){localStorage.removeItem('scad_pin');PIN='';alert('PIN errato');return}
+ if(!r.ok)throw new Error('server '+r.status+': '+(await r.text()).slice(0,120));const j=await r.json();if(j.state&&j.state.items){S=norm(j.state);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else await api('PUT',{state:S});
+ AL=j.alerts||[];alerts();$('#lc').textContent=j.meta&&j.meta.last?(j.meta.feeds?'Ultimo controllo automatico delle fonti ufficiali: '+fmt(j.meta.last.slice(0,10))+' ('+j.meta.feeds+' fonti)':'⚠ Controllo eseguito ma nessuna fonte configurata (variabile FEEDS)'):'Controllo automatico: ancora nessuna esecuzione'}catch(e){$('#lc').textContent='⚠ Sincronizzazione non riuscita ('+(e&&e.message?e.message:e)+'). I dati restano su questo dispositivo.'}}
 function alerts(){const el=$('#al');if(!AL.length){el.innerHTML='';return}
  el.innerHTML=`<div class="bar" style="border-color:var(--wa)"><b>⚖ ${AL.length} possibili novità normative</b>`+AL.slice(0,8).map(a=>`<div class="note">${esc(a.date)} · <a href="${/^https?:/.test(a.link)?esc(a.link):'#'}" target="_blank" rel="noopener">${esc(a.title)}</a></div>`).join('')+`<div class="row"><button class="s" id="aCp">📋 Copia richiesta per Claude</button><button class="s" id="aOk">Ho letto</button></div></div>`;
  $('#aCp').onclick=()=>navigator.clipboard.writeText('Aggiorna le norme del mio scadenzario. Verifica queste segnalazioni sulle fonti ufficiali e dimmi quali regole cambiare:\n'+AL.map(a=>a.title+' '+a.link).join('\n'));
@@ -118,19 +119,19 @@ const ST=[['','Tutti gli stati'],['late','Scadute'],['soon','Entro 30 giorni'],[
 function status(it){const d=days(it.due);return d<0?'late':d<=Math.max(30,it.alert||0)?'soon':d<=365?'year':'ok'}
 function render(){$('#fV').value=V;
  $('#fS').innerHTML=ST.map(s=>`<option value="${s[0]}" ${F.st==s[0]?'selected':''}>${s[1]}</option>`).join('');
- const subs=[...new Set(S.items.map(i=>i.subj).filter(Boolean))];
+ const subs=[...new Set([...S.items.map(i=>i.subj),...S.assets.map(a=>a.name)].filter(Boolean))].sort();
  $('#fC').innerHTML=['',...CATS].map(c=>`<button class="chip ${F.cat==c?'on':''}" data-c="${esc(c)}">${c||'Tutte'}</button>`).join('');
- $('#fT').innerHTML=subs.length?['',...subs].map(c=>`<button class="chip ${F.sub==c?'on':''}" data-s="${esc(c)}">${c?'📌 '+esc(c):'Tutti i soggetti'}</button>`).join(''):'';
+ $('#fT').innerHTML='';$('#fSb').style.display=subs.length?'':'none';$('#fSb').innerHTML='<option value="">Tutti i soggetti</option>'+subs.map(c=>`<option value="${esc(c)}"${F.sub==c?' selected':''}>${esc(c)}</option>`).join('');
  yr='';let L=S.items.filter(i=>(!F.cat||i.cat==F.cat)&&(!F.sub||i.subj==F.sub)&&(!F.st||status(i)==F.st||(F.st=='year'&&status(i)=='soon'))&&(i.title+i.subj+i.notes+i.cat).toLowerCase().includes(F.q.toLowerCase()));
  L.sort((a,b)=>a.due<b.due?-1:1);
  const late=S.items.filter(i=>status(i)=='late').length,soon=S.items.filter(i=>status(i)=='soon').length;
- dash();$('#sum').textContent=`${S.items.length} scadenze · ${late} scadute · ${soon} in arrivo`;
+ dash();pCount();$('#sum').textContent=`${S.items.length} scadenze · ${late} scadute · ${soon} in arrivo`;
  $('#list').className='grid'+(V=='r'?' two':'');$('#list').innerHTML=L.length?L.map(i=>{const d=days(i.due),st=status(i),r=rule(i.rule);
   const lab=d<0?`scaduta da ${-d} g`:d==0?'oggi':d<60?`tra ${d} giorni`:`tra ${Math.round(d/30)} mesi`;
   return hdr(i)+`<div class="c ${st=='late'?'late':st=='soon'?'warn':''}"><div><span class="tag">${esc(i.cat)}</span> ${i.changed?'<span class="tag ch">⚖ Aggiornata per norma</span>':''}</div>
   <h3>${esc(i.title)}</h3><div class="sub">${esc(i.subj)}${assetRef(i.subj)}</div><div class="dt">${fmt(i.due)} · ${lab}</div>${i.amt?`<div class="sub">💶 ${eur(i.amt)}</div>`:''}${st=='late'?resRow(i):''}${histRow(i)}
   ${r?`<div class="sub">⚖ ${esc(r.ref)}</div>`:''}${i.notes?`<div class="sub">📝 ${esc(i.notes)}</div>`:''}
-  <div class="act">${i.rep>0?`<button class="s" data-a="ren" data-id="${i.id}">✔ Fatto, rinnova</button>`:`<button class="s" data-a="del" data-id="${i.id}">✔ Fatto</button>`}<button class="s" data-a="ask" data-id="${i.id}" title="Copia richiesta per Claude">💬</button><button class="s" data-a="ed" data-id="${i.id}">✏️</button><button class="s" data-a="del" data-id="${i.id}">🗑</button></div></div>`}).join('')
+  <div class="act">${i.rep>0?`<button class="s" data-a="ren" data-id="${i.id}">✔ Fatto, rinnova</button>`:`<button class="s" data-a="del" data-id="${i.id}">✔ Fatto</button>`}<button class="s" data-a="park" data-id="${i.id}" title="Non dipende da me: sposta nella lista a parte">🚫</button><button class="s" data-a="ask" data-id="${i.id}" title="Copia richiesta per Claude">💬</button><button class="s" data-a="ed" data-id="${i.id}">✏️</button><button class="s" data-a="del" data-id="${i.id}">🗑</button></div></div>`}).join('')
   :`<div class="empty" style="grid-column:1/-1">Nessuna scadenza.<br><br><button class="p" id="bEx">Aggiungi le più comuni come esempio</button></div>`;
  $('#rt').innerHTML='<tr><th>Regola</th><th>Ogni</th><th>Riferimento</th><th>Verifica</th><th></th></tr>'+S.rules.map(r=>`<tr><td>${esc(r.name)}<div class="note">${esc(r.cat)}</div></td><td>${r.m} mesi</td><td>${esc(r.ref)}</td><td>${r.ver?fmt(r.ver):'<span class="note">mai</span>'}</td><td><button class="s" data-r="ed" data-id="${r.id}">Modifica</button> <button class="s" data-r="ver" data-id="${r.id}">Verificata</button></td></tr>`).join('');
 }
@@ -154,6 +155,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.t){document.querySelectorAll('.tabs .chip').forEach(x=>x.classList.toggle('on',x==b));$('#vD').hidden=b.dataset.t!='d';$('#vR').hidden=b.dataset.t!='r'}
  const it=S.items.find(i=>i.id==b.dataset.id);
  if(b.dataset.a=='ed')openD(it);
+ if(b.dataset.a=='park'){const w=prompt('Perché non dipende solo da te? (es. serve il condominio, attendo il Comune). Verrà tolta dall\'elenco e messa nella lista a parte, richiamabile quando serve.','');if(w===null)return;S.items=S.items.filter(x=>x!=it);S.parked.push({...it,why:w,parkedAt:iso(new Date())});save();render()}
  if(b.dataset.a=='book'){const d=prompt('Data della prenotazione (AAAA-MM-GG), vuoto per annullare:',it.res?it.res.date:'');if(d===null)return;if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){alert('Usa il formato AAAA-MM-GG');return}const n=d?(prompt('Note (es. centro revisioni, tecnico):',it.res?it.res.note:'')||''):'';it.res=d?{date:d,note:n}:null;save();render()}
  if(b.dataset.a=='ask'){navigator.clipboard.writeText('Verifica la normativa vigente per questa scadenza e dimmi se i tempi sono cambiati: '+it.title+(it.subj?' ('+it.subj+')':'')+', ogni '+it.rep+' mesi, prossima scadenza '+it.due+'.');b.textContent='✔'}
  if(b.dataset.a=='del'&&confirm('Rimuovere questa scadenza?')){S.items=S.items.filter(i=>i!=it);save();render()}
@@ -197,5 +199,14 @@ $('#bChk').onclick=async()=>{if(!PIN){alert('Disponibile solo dall\'app pubblica
  $('#bChk').textContent='⏳ Controllo…';try{const r=await fetch('/api/controlla',{method:'POST',headers:{'x-pin':PIN}});if(!r.ok)throw 0;const j=await r.json();
  alert(j.feeds?`Controllo fatto su ${j.feeds} fonti: ${j.first?'primo giro, stato attuale memorizzato':j.found+' novità trovate'}.`:'Nessuna fonte configurata: imposta la variabile FEEDS su Netlify.');await sync()}catch(e){alert('Controllo non riuscito. Verifica il PIN e che le funzioni siano pubblicate.')}$('#bChk').textContent='🔎 Controlla ora'};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
+function pCount(){$('#bPk').textContent='📦 Lista a parte ('+S.parked.length+')'}
+function pRender(){$('#pL').innerHTML=S.parked.map(p=>`<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><b>${esc(p.title)}</b>${p.subj?' · '+esc(p.subj):''}<div class="note">Scadenza originale ${fmt(p.due)}${p.why?' · motivo: '+esc(p.why):''}</div><div class="row" style="margin-top:4px"><button class="s" data-pr="${p.id}">↩ Ripristina</button><button class="s" data-pd="${p.id}">🗑 Elimina</button></div></div>`).join('')||'<p class="note">Nessuna scadenza nella lista a parte.</p>'}
+$('#bPk').onclick=()=>{pRender();$('#pdlg').showModal()};$('#pX').onclick=()=>$('#pdlg').close();
+$('#pL').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=S.parked.find(x=>x.id==(b.dataset.pr||b.dataset.pd));if(!p)return;
+ if(b.dataset.pr){const{why,parkedAt,...it}=p;S.items.push(it);S.parked=S.parked.filter(x=>x!=p)}else if(confirm('Eliminare definitivamente questa scadenza?'))S.parked=S.parked.filter(x=>x!=p);else return;
+ save();pRender();render()};
+$('#fSb').onchange=e=>{F.sub=e.target.value;render()};
+$('#bRem').onclick=async()=>{if(!PIN){alert('Disponibile solo dall\'app pubblicata, dopo aver inserito il PIN.');return}
+ try{const r=await fetch('/api/promemoria',{method:'POST',headers:{'x-pin':PIN,'content-type':'application/json'},body:JSON.stringify({test:true})});if(!r.ok)throw new Error(await r.text());const j=await r.json();alert(j.ok?'Notifica di prova inviata: controlla il telefono (app ntfy).':(j.reason||'Notifica non inviata'))}catch(e){alert('Prova non riuscita: '+(e.message||e))}};
 render();aRender();notify(false);sync();
 </script></body></html>

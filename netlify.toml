@@ -14,6 +14,11 @@
   to = "/.netlify/functions/controlla-ora"
   status = 200
 
+[[redirects]]
+  from = "/api/promemoria"
+  to = "/.netlify/functions/promemoria-ora"
+  status = 200
+
 [[headers]]
   for = "/sw.js"
   [headers.values]

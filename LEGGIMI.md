@@ -29,3 +29,8 @@
 - Calendario: esporta un file .ics con promemoria per telefono o PC.
 - QR: apre l'app dal telefono; poi "Aggiungi a schermata Home".
 - Service worker: l'app si apre subito anche senza rete e si aggiorna a ogni nuovo deploy.
+
+## Modifiche di novembre
+- 🚫 su ogni scheda: "Non dipende da me" sposta la scadenza nella 📦 Lista a parte (nascosta da elenco, calendario e promemoria); da lì si ripristina o si elimina.
+- Un solo menù a discesa per scegliere il soggetto (veicolo, impianto, immobile).
+- Promemoria via ntfy a 14 e a 7 giorni dalla scadenza, controllati ogni giorno. Servono la variabile NTFY_TOPIC su Netlify e l'app gratuita ntfy sul telefono, iscritta allo stesso nome. Il pulsante "🔔 Prova promemoria" invia una notifica di prova.
