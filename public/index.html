@@ -46,6 +46,14 @@ button.dg{color:var(--er);border-color:var(--er)}button.dgf{background:var(--er)
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1a1d2e;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #0006;z-index:9;max-width:94vw}
 #toast button{background:#ffffff1a;color:#fff;border-color:#ffffff40}
 #toast[hidden]{display:none}
+.c.nx{--g:var(--ac);animation:nxp 2s ease-in-out infinite}.c.nx.warn{--g:var(--wa)}.c.nx.late{--g:var(--er)}
+@keyframes nxp{0%,100%{box-shadow:0 0 0 2px var(--g),0 0 0 0 transparent}50%{box-shadow:0 0 0 2px var(--g),0 0 22px 4px color-mix(in srgb,var(--g) 55%,transparent)}}
+.nxb{font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--g);color:#fff;display:inline-flex;align-items:center;gap:5px}
+.nxb i{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.c.flash{animation:fl .35s ease-in-out 6 alternate}@keyframes fl{to{transform:scale(1.03);box-shadow:0 0 0 3px var(--g,var(--ac)),0 0 30px 8px color-mix(in srgb,var(--g,var(--ac)) 70%,transparent)}}
+.go{cursor:pointer}.go:hover{border-color:var(--ac)}
+@media (prefers-reduced-motion:reduce){.c.nx,.c.flash,.nxb i{animation:none}.c.nx{box-shadow:0 0 0 3px var(--g)}}
 </style></head><body><div class="w">
 <header class="hero"><img src="/icon-192.png" width="46" height="46" style="border-radius:11px" alt=""><h1>Scadenzario Globale<br><small>Scadenze a lungo termine collegate alle norme</small></h1>
 <button id="bAs" class="s">🚗 Veicoli e impianti</button><button id="bPk" class="s">📦 Lista a parte</button><button id="bIcs" class="s">📅 Calendario</button><button id="bQr" class="s">📱 QR</button><button id="bNot" class="s">🔔 Avvisi</button><button id="bExp" class="s">⬇ Backup</button><button id="bImp" class="s">⬆ Ripristina</button>
@@ -135,9 +143,10 @@ function render(){$('#fV').value=V;
  L.sort((a,b)=>a.due<b.due?-1:1);
  const late=S.items.filter(i=>status(i)=='late').length,soon=S.items.filter(i=>status(i)=='soon').length;
  dash();pCount();exBar();selBar();$('#sum').textContent=`${S.items.length} scadenze · ${late} scadute · ${soon} in arrivo`;
+ const NX=nextId();
  $('#list').className='grid'+(V=='r'?' two':'');$('#list').innerHTML=L.length?L.map(i=>{const d=days(i.due),st=status(i),r=rule(i.rule);
   const lab=d<0?`scaduta da ${-d} g`:d==0?'oggi':d<60?`tra ${d} giorni`:`tra ${Math.round(d/30)} mesi`;
-  return hdr(i)+`<div class="c ${st=='late'?'late':st=='soon'?'warn':''}${SEL&&SEL.has(i.id)?' sel':''}"><div>${SEL?`<input type="checkbox" class="ck" data-ck="${i.id}"${SEL.has(i.id)?' checked':''}>`:''}<span class="tag">${esc(i.cat)}</span> ${isEx(i)?'<span class="tag ex" title="Aggiunta automaticamente come esempio">Esempio</span>':''} ${i.changed?'<span class="tag ch">⚖ Aggiornata per norma</span>':''}</div>
+  return hdr(i)+`<div id="c-${i.id}" class="c ${st=='late'?'late':st=='soon'?'warn':''}${SEL&&SEL.has(i.id)?' sel':''}${i.id==NX?' nx':''}"><div>${SEL?`<input type="checkbox" class="ck" data-ck="${i.id}"${SEL.has(i.id)?' checked':''}>`:''}${i.id==NX?'<span class="nxb"><i></i>⏰ La prossima</span> ':''}<span class="tag">${esc(i.cat)}</span> ${isEx(i)?'<span class="tag ex" title="Aggiunta automaticamente come esempio">Esempio</span>':''} ${i.changed?'<span class="tag ch">⚖ Aggiornata per norma</span>':''}</div>
   <h3>${esc(i.title)}</h3><div class="sub">${esc(i.subj)}${assetRef(i.subj)}</div><div class="dt">${fmt(i.due)} · ${lab}</div>${i.amt?`<div class="sub">💶 ${eur(i.amt)}</div>`:''}${st=='late'?resRow(i):''}${histRow(i)}
   ${r?`<div class="sub">⚖ ${esc(r.ref)}</div>`:''}${i.notes?`<div class="sub">📝 ${esc(i.notes)}</div>`:''}
   <div class="act">${i.rep>0?`<button class="s" data-a="ren" data-id="${i.id}">✔ Fatto, rinnova</button>`:`<button class="s" data-a="done" data-id="${i.id}">✔ Fatto</button>`}<button class="s" data-a="park" data-id="${i.id}" title="Non dipende da me: sposta nella lista a parte">🚫</button><button class="s" data-a="ask" data-id="${i.id}" title="Copia richiesta per Claude">💬</button><button class="s" data-a="ed" data-id="${i.id}">✏️</button><button class="s dg" data-a="del" data-id="${i.id}" title="Elimina">🗑 Elimina</button></div></div>`}).join('')
@@ -195,8 +204,12 @@ function histRow(i){const x=i.hist&&i.hist[i.hist.length-1];return x?`<div class
 function dash(){const it=S.items;if(!it.length){$('#dash').innerHTML='';return}
  const d=i=>days(i.due),nl=it.filter(i=>d(i)<0).length,nm=it.filter(i=>d(i)>=0&&d(i)<=30).length,n9=it.filter(i=>d(i)>30&&d(i)<=90).length,sp=it.filter(i=>d(i)>=0&&d(i)<=365).reduce((s,i)=>s+(i.amt||0),0);
  const nx=[...it].sort((a,b)=>a.due<b.due?-1:1)[0];
- $('#dash').innerHTML=`<div class="stats"><div class="st late" data-f="late"><b>${nl}</b>scadute</div><div class="st warn" data-f="soon"><b>${nm}</b>entro 30 giorni</div><div class="st"><b>${n9}</b>tra 31 e 90 giorni</div><div class="st"><b>${sp?eur(sp):'—'}</b>spesa prevista 12 mesi</div></div><div class="bar" style="flex-direction:row;align-items:center">👉 <span>Prossima da gestire: <b>${esc(nx.title)}</b>${nx.subj?' · '+esc(nx.subj):''} · ${fmt(nx.due)}</span></div>`}
-$('#dash').onclick=e=>{const t=e.target.closest('[data-f]');if(t){F.st=F.st==t.dataset.f?'':t.dataset.f;render()}};
+ $('#dash').innerHTML=`<div class="stats"><div class="st late" data-f="late"><b>${nl}</b>scadute</div><div class="st warn" data-f="soon"><b>${nm}</b>entro 30 giorni</div><div class="st"><b>${n9}</b>tra 31 e 90 giorni</div><div class="st"><b>${sp?eur(sp):'—'}</b>spesa prevista 12 mesi</div></div><div class="bar go" data-go="${nx.id}" title="Mostra la scheda" style="flex-direction:row;align-items:center">👉 <span>Prossima da gestire: <b>${esc(nx.title)}</b>${nx.subj?' · '+esc(nx.subj):''} · ${fmt(nx.due)}</span></div>`}
+$('#dash').onclick=e=>{const t=e.target.closest('[data-f]');if(t){F.st=F.st==t.dataset.f?'':t.dataset.f;render()}
+ const g=e.target.closest('[data-go]');if(g){let c=document.getElementById('c-'+g.dataset.go);if(!c){F={q:'',cat:'',st:'',sub:''};$('#q').value='';render();c=document.getElementById('c-'+g.dataset.go)}
+  if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),2300)}}};
+// La prossima scadenza: la più vicina da oggi in poi (le scadute sono già in rosso); se sono tutte scadute, la più vecchia.
+function nextId(){const s=[...S.items].sort((a,b)=>a.due<b.due?-1:1);const n=s.find(i=>days(i.due)>=0)||s[0];return n?n.id:null}
 const ic=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
 function ics(){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Scadenzario Globale//IT','CALSCALE:GREGORIAN','X-WR-CALNAME:Scadenzario Globale'];
  S.items.forEach(i=>{const r=rule(i.rule),n=iso(new Date(new Date(i.due+'T12:00:00').getTime()+864e5)).replace(/-/g,'');
