@@ -39,6 +39,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 .st b{display:block;font-size:22px;color:var(--tx)}.st.late b{color:var(--er)}.st.warn b{color:var(--wa)}.st[data-f]{cursor:pointer}
 #qS svg{width:240px;height:240px;background:#fff;border-radius:12px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
+button.dg{color:var(--er);border-color:var(--er)}button.dgf{background:var(--er);color:#fff;border-color:var(--er)}
+.xo{display:flex;flex-direction:column;gap:8px;margin-top:12px}.xo button{text-align:left;padding:10px 12px}.xo small{display:block;color:inherit;opacity:.8;font-size:12px}
+.tag.ex{color:var(--ac);border-color:var(--ac)}
+.c.sel{outline:3px solid var(--ac)}.ck{width:20px;height:20px;accent-color:var(--ac);float:right;margin:0}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1a1d2e;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #0006;z-index:9;max-width:94vw}
+#toast button{background:#ffffff1a;color:#fff;border-color:#ffffff40}
+#toast[hidden]{display:none}
 </style></head><body><div class="w">
 <header class="hero"><img src="/icon-192.png" width="46" height="46" style="border-radius:11px" alt=""><h1>Scadenzario Globale<br><small>Scadenze a lungo termine collegate alle norme</small></h1>
 <button id="bAs" class="s">🚗 Veicoli e impianti</button><button id="bPk" class="s">📦 Lista a parte</button><button id="bIcs" class="s">📅 Calendario</button><button id="bQr" class="s">📱 QR</button><button id="bNot" class="s">🔔 Avvisi</button><button id="bExp" class="s">⬇ Backup</button><button id="bImp" class="s">⬆ Ripristina</button>
@@ -46,7 +53,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 <div id="al"></div><div class="row" style="margin-bottom:8px"><span id="lc" class="note"></span><button class="s" id="bChk">🔎 Controlla ora</button><button class="s" id="bRem">🔔 Prova promemoria</button></div><div class="tabs"><button class="chip on" data-t="d">Scadenze</button><button class="chip" data-t="r">Regole normative</button></div>
 <div id="vD"><div class="bar"><div class="row"><input type="search" id="q" placeholder="Cerca caldaia, targa, TARI, IMU…"><select id="fS"></select><select id="fV"><option value="g">Schede</option><option value="r">2 righe</option><option value="t">Cronologia</option></select><select id="fSb"></select></div>
 <div class="row" id="fC"></div><div class="row" id="fT"></div></div>
-<div id="dash"></div><div id="sum" class="note" style="margin-bottom:10px"></div><div class="grid" id="list"></div></div>
+<div id="dash"></div><div id="exb"></div><div id="selb"></div><div class="row" style="margin-bottom:10px"><span id="sum" class="note" style="flex:1"></span><button class="s" id="bSel">☑ Seleziona più scadenze</button></div><div class="grid" id="list"></div></div>
 <div id="vR" hidden><p class="note">Ogni scadenza può essere collegata a una regola (intervallo + riferimento di legge). Se cambi l'intervallo di una regola, le scadenze collegate vengono ricalcolate dall'ultima esecuzione e marcate «Aggiornata per norma». I valori iniziali sono <b>indicativi</b>: verificali su fonti ufficiali (Gazzetta Ufficiale, Agenzia Entrate, ACI, tua Regione/Comune) e premi «Verificata» per registrare la data del controllo.</p><div style="overflow-x:auto"><table id="rt"></table></div></div>
 </div>
 <dialog id="dlg"><h2 id="dT" style="margin:0 0 4px">Scadenza</h2>
@@ -67,6 +74,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="aX">Chiudi</button><button class="p" id="aAdd">Aggiungi</button></div></dialog>
 <dialog id="qdlg" style="text-align:center"><h2 style="margin:0 0 8px">Apri sul telefono</h2><div id="qS"></div><p class="note" id="qU" style="word-break:break-all"></p><p class="note">Inquadra il codice con la fotocamera, poi dal menu del browser scegli «Aggiungi a schermata Home» (su iPhone: Safari, Condividi).</p><button id="qX" class="p">Chiudi</button></dialog>
 <dialog id="pdlg"><h2 style="margin:0 0 8px">Lista a parte</h2><p class="note">Scadenze che non dipendono solo da te: sono nascoste dall'elenco, dal calendario e dai promemoria. Ripristinale quando servono.</p><div id="pL"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button id="pX">Chiudi</button></div></dialog>
+<dialog id="xdlg"><h2 style="margin:0 0 4px">Elimina scadenza</h2><div id="xT" class="note"></div><div class="xo" id="xO"></div></dialog>
+<div id="toast" hidden><span id="tT"></span><button class="s" id="tU">↩ Annulla</button></div>
 <dialog id="rdlg"><h2 id="rT" style="margin:0">Regola</h2>
 <label>Nome<input id="rN"></label><label>Intervallo (mesi)<input type="number" id="rI" min="0"></label>
 <label>Riferimento normativo / note<textarea id="rL" rows="3"></textarea></label>
@@ -125,13 +134,13 @@ function render(){$('#fV').value=V;
  yr='';let L=S.items.filter(i=>(!F.cat||i.cat==F.cat)&&(!F.sub||i.subj==F.sub)&&(!F.st||status(i)==F.st||(F.st=='year'&&status(i)=='soon'))&&(i.title+i.subj+i.notes+i.cat).toLowerCase().includes(F.q.toLowerCase()));
  L.sort((a,b)=>a.due<b.due?-1:1);
  const late=S.items.filter(i=>status(i)=='late').length,soon=S.items.filter(i=>status(i)=='soon').length;
- dash();pCount();$('#sum').textContent=`${S.items.length} scadenze · ${late} scadute · ${soon} in arrivo`;
+ dash();pCount();exBar();selBar();$('#sum').textContent=`${S.items.length} scadenze · ${late} scadute · ${soon} in arrivo`;
  $('#list').className='grid'+(V=='r'?' two':'');$('#list').innerHTML=L.length?L.map(i=>{const d=days(i.due),st=status(i),r=rule(i.rule);
   const lab=d<0?`scaduta da ${-d} g`:d==0?'oggi':d<60?`tra ${d} giorni`:`tra ${Math.round(d/30)} mesi`;
-  return hdr(i)+`<div class="c ${st=='late'?'late':st=='soon'?'warn':''}"><div><span class="tag">${esc(i.cat)}</span> ${i.changed?'<span class="tag ch">⚖ Aggiornata per norma</span>':''}</div>
+  return hdr(i)+`<div class="c ${st=='late'?'late':st=='soon'?'warn':''}${SEL&&SEL.has(i.id)?' sel':''}"><div>${SEL?`<input type="checkbox" class="ck" data-ck="${i.id}"${SEL.has(i.id)?' checked':''}>`:''}<span class="tag">${esc(i.cat)}</span> ${isEx(i)?'<span class="tag ex" title="Aggiunta automaticamente come esempio">Esempio</span>':''} ${i.changed?'<span class="tag ch">⚖ Aggiornata per norma</span>':''}</div>
   <h3>${esc(i.title)}</h3><div class="sub">${esc(i.subj)}${assetRef(i.subj)}</div><div class="dt">${fmt(i.due)} · ${lab}</div>${i.amt?`<div class="sub">💶 ${eur(i.amt)}</div>`:''}${st=='late'?resRow(i):''}${histRow(i)}
   ${r?`<div class="sub">⚖ ${esc(r.ref)}</div>`:''}${i.notes?`<div class="sub">📝 ${esc(i.notes)}</div>`:''}
-  <div class="act">${i.rep>0?`<button class="s" data-a="ren" data-id="${i.id}">✔ Fatto, rinnova</button>`:`<button class="s" data-a="del" data-id="${i.id}">✔ Fatto</button>`}<button class="s" data-a="park" data-id="${i.id}" title="Non dipende da me: sposta nella lista a parte">🚫</button><button class="s" data-a="ask" data-id="${i.id}" title="Copia richiesta per Claude">💬</button><button class="s" data-a="ed" data-id="${i.id}">✏️</button><button class="s" data-a="del" data-id="${i.id}">🗑</button></div></div>`}).join('')
+  <div class="act">${i.rep>0?`<button class="s" data-a="ren" data-id="${i.id}">✔ Fatto, rinnova</button>`:`<button class="s" data-a="done" data-id="${i.id}">✔ Fatto</button>`}<button class="s" data-a="park" data-id="${i.id}" title="Non dipende da me: sposta nella lista a parte">🚫</button><button class="s" data-a="ask" data-id="${i.id}" title="Copia richiesta per Claude">💬</button><button class="s" data-a="ed" data-id="${i.id}">✏️</button><button class="s dg" data-a="del" data-id="${i.id}" title="Elimina">🗑 Elimina</button></div></div>`}).join('')
   :`<div class="empty" style="grid-column:1/-1">Nessuna scadenza.<br><br><button class="p" id="bEx">Aggiungi le più comuni come esempio</button></div>`;
  $('#rt').innerHTML='<tr><th>Regola</th><th>Ogni</th><th>Riferimento</th><th>Verifica</th><th></th></tr>'+S.rules.map(r=>`<tr><td>${esc(r.name)}<div class="note">${esc(r.cat)}</div></td><td>${r.m} mesi</td><td>${esc(r.ref)}</td><td>${r.ver?fmt(r.ver):'<span class="note">mai</span>'}</td><td><button class="s" data-r="ed" data-id="${r.id}">Modifica</button> <button class="s" data-r="ver" data-id="${r.id}">Verificata</button></td></tr>`).join('');
 }
@@ -149,7 +158,7 @@ $('#dOk').onclick=()=>{const o={title:$('#fTi').value.trim(),cat:$('#fCa').value
 $('#bNew').onclick=()=>openD();
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id=='bEx'){const t=iso(new Date());const ex=[['r1','Casa'],['r3','Auto'],['r4','Auto'],['r5','Auto'],['r8','Casa'],['r9','Casa'],['r10','Famiglia'],['r11','Famiglia']];
-  ex.forEach(([id,s],k)=>{const r=rule(id);S.items.push({id:'e'+k+Date.now(),title:r.name,cat:r.cat,subj:s,last:'',due:addM(t,2+k*2),rep:r.m,alert:30,notes:'',rule:id})});save();render();return}
+  ex.forEach(([id,s],k)=>{const r=rule(id);S.items.push({id:'e'+k+Date.now(),title:r.name,cat:r.cat,subj:s,last:'',due:addM(t,2+k*2),rep:r.m,alert:30,notes:'',rule:id,ex:true})});save();render();return}
  if(b.dataset.c!==undefined&&b.closest('#fC')){F.cat=b.dataset.c;render()}
  if(b.dataset.s!==undefined&&b.closest('#fT')){F.sub=b.dataset.s;render()}
  if(b.dataset.t){document.querySelectorAll('.tabs .chip').forEach(x=>x.classList.toggle('on',x==b));$('#vD').hidden=b.dataset.t!='d';$('#vR').hidden=b.dataset.t!='r'}
@@ -158,7 +167,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.a=='park'){const w=prompt('Perché non dipende solo da te? (es. serve il condominio, attendo il Comune). Verrà tolta dall\'elenco e messa nella lista a parte, richiamabile quando serve.','');if(w===null)return;S.items=S.items.filter(x=>x!=it);S.parked.push({...it,why:w,parkedAt:iso(new Date())});save();render()}
  if(b.dataset.a=='book'){const d=prompt('Data della prenotazione (AAAA-MM-GG), vuoto per annullare:',it.res?it.res.date:'');if(d===null)return;if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){alert('Usa il formato AAAA-MM-GG');return}const n=d?(prompt('Note (es. centro revisioni, tecnico):',it.res?it.res.note:'')||''):'';it.res=d?{date:d,note:n}:null;save();render()}
  if(b.dataset.a=='ask'){navigator.clipboard.writeText('Verifica la normativa vigente per questa scadenza e dimmi se i tempi sono cambiati: '+it.title+(it.subj?' ('+it.subj+')':'')+', ogni '+it.rep+' mesi, prossima scadenza '+it.due+'.');b.textContent='✔'}
- if(b.dataset.a=='del'&&confirm('Rimuovere questa scadenza?')){S.items=S.items.filter(i=>i!=it);save();render()}
+ if(b.dataset.a=='done'&&confirm('Segnare come fatta? La scadenza (una tantum) verrà tolta dall\'elenco.')){del([it],'Scadenza segnata come fatta')}
+ if(b.dataset.a=='del')askDel(it);
  if(b.dataset.a=='ren'){it.last=it.due;it.due=addM(it.due,it.rep);it.changed=false;it.res=null;save();render()}
  if(b.dataset.r){const r=rule(b.dataset.id);if(b.dataset.r=='ver'){r.ver=iso(new Date());save();render()}else{RID=r.id;$('#rN').value=r.name;$('#rI').value=r.m;$('#rL').value=r.ref;rdlg.showModal()}}});
 let RID=null;const rdlg=$('#rdlg');$('#rX').onclick=()=>rdlg.close();
@@ -208,5 +218,38 @@ $('#pL').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=S.p
 $('#fSb').onchange=e=>{F.sub=e.target.value;render()};
 $('#bRem').onclick=async()=>{if(!PIN){alert('Disponibile solo dall\'app pubblicata, dopo aver inserito il PIN.');return}
  try{const r=await fetch('/api/promemoria',{method:'POST',headers:{'x-pin':PIN,'content-type':'application/json'},body:JSON.stringify({test:true})});if(!r.ok)throw new Error(await r.text());const j=await r.json();alert(j.ok?'Notifica di prova inviata: controlla il telefono (app ntfy).':(j.reason||'Notifica non inviata'))}catch(e){alert('Prova non riuscita: '+(e.message||e))}};
+// ---- Eliminazione: una ricorrenza, tutta la serie, le simili, più scadenze insieme; sempre annullabile ----
+let SEL=null,UNDO=null,tt;
+const isEx=i=>i.ex||/^e\d/.test(i.id);
+const same=it=>S.items.filter(x=>x.title.trim().toLowerCase()==it.title.trim().toLowerCase()||(it.rule&&x.rule==it.rule));
+function snap(){UNDO=JSON.stringify({items:S.items,parked:S.parked})}
+function toast(t){$('#tT').textContent=t;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true;UNDO=null},10000)}
+$('#tU').onclick=()=>{if(!UNDO)return;const u=JSON.parse(UNDO);S.items=u.items;S.parked=u.parked;UNDO=null;$('#toast').hidden=true;save();render()};
+function del(list,msg){snap();const ids=new Set(list.map(x=>x.id));S.items=S.items.filter(i=>!ids.has(i.id));if(SEL)list.forEach(x=>SEL.delete(x.id));save();render();toast(msg)}
+function skip(it){snap();const o=it.due;it.due=addM(it.due,it.rep);it.res=null;it.changed=false;(it.skip=it.skip||[]).push(o);save();render();toast('Saltata la scadenza del '+fmt(o)+': prossima '+fmt(it.due))}
+function askDel(it){const x=$('#xdlg'),sm=same(it),O=[];
+ $('#xT').innerHTML=`<b>${esc(it.title)}</b>${it.subj?' · '+esc(it.subj):''} · ${fmt(it.due)}${it.rep>0?'<br>Si ripete ogni '+it.rep+' mesi.':''}`;
+ if(it.rep>0)O.push(['one','',`Solo questa ricorrenza<small>Salta il ${fmt(it.due)} e passa alla prossima (${fmt(addM(it.due,it.rep))}), senza segnarla come fatta</small>`]);
+ O.push(['all','dgf',it.rep>0?`Tutte le ricorrenze<small>Elimina la scadenza e tutte le ripetizioni future</small>`:`Elimina questa scadenza`]);
+ if(sm.length>1)O.push(['sim','dg',`Tutte le «${esc(it.title)}» (${sm.length})<small>Anche quelle su altri soggetti: ${esc([...new Set(sm.map(s=>s.subj||'—'))].join(', '))}</small>`]);
+ if(isEx(it)){const n=S.items.filter(isEx).length;if(n>1)O.push(['ex','dg',`Tutti gli esempi (${n})<small>Elimina tutte le scadenze aggiunte automaticamente come esempio</small>`])}
+ O.push(['no','','Annulla']);
+ $('#xO').innerHTML=O.map(o=>`<button class="${o[1]}" data-x="${o[0]}">${o[2]}</button>`).join('');
+ $('#xO').onclick=e=>{const b=e.target.closest('button');if(!b)return;x.close();const k=b.dataset.x;
+  if(k=='one')skip(it);else if(k=='all')del([it],'Eliminata: '+it.title);else if(k=='sim')del(sm,'Eliminate '+sm.length+' scadenze «'+it.title+'»');else if(k=='ex'){const l=S.items.filter(isEx);del(l,'Eliminati '+l.length+' esempi')}};
+ x.showModal()}
+function exBar(){const l=S.items.filter(isEx);$('#exb').innerHTML=l.length?`<div class="bar" style="flex-direction:row;align-items:center;flex-wrap:wrap;border-color:var(--ac)"><span style="flex:1;min-width:200px">ℹ️ ${l.length} scadenze sono <b>esempi</b> aggiunti automaticamente (etichetta «Esempio»). Tienile solo se ti riguardano.</span><button class="s" id="exK">Le tengo tutte</button><button class="s dg" id="exD">🗑 Elimina gli esempi</button></div>`:''}
+$('#exb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=S.items.filter(isEx);
+ if(b.id=='exD')del(l,'Eliminati '+l.length+' esempi');
+ if(b.id=='exK'){l.forEach(i=>{delete i.ex;if(/^e\d/.test(i.id))i.id='i'+i.id.slice(1)});save();render()}};
+function selBar(){$('#bSel').textContent=SEL?'✖ Fine selezione':'☑ Seleziona più scadenze';
+ $('#selb').innerHTML=SEL?`<div class="bar" style="flex-direction:row;align-items:center;flex-wrap:wrap;border-color:var(--ac)"><b style="flex:1">${SEL.size} selezionate</b><button class="s" id="sAll">Seleziona le visibili</button><button class="s" id="sNone">Nessuna</button><button class="s dgf" id="sDel"${SEL.size?'':' disabled'}>🗑 Elimina selezionate</button></div>`:''}
+$('#bSel').onclick=()=>{SEL=SEL?null:new Set();render()};
+$('#selb').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id=='sAll')document.querySelectorAll('[data-ck]').forEach(c=>SEL.add(c.dataset.ck));
+ if(b.id=='sNone')SEL.clear();
+ if(b.id=='sDel'){const l=S.items.filter(i=>SEL.has(i.id));if(!l.length||!confirm('Eliminare '+l.length+' scadenze con tutte le loro ricorrenze?'))return;del(l,'Eliminate '+l.length+' scadenze')}
+ render()};
+$('#list').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;c.checked?SEL.add(c.dataset.ck):SEL.delete(c.dataset.ck);render()});
 render();aRender();notify(false);sync();
 </script></body></html>
