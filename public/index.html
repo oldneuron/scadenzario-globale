@@ -53,7 +53,11 @@ button.dg{color:var(--er);border-color:var(--er)}button.dgf{background:var(--er)
 @keyframes blink{to{visibility:hidden}}
 .c.flash{animation:fl .35s ease-in-out 6 alternate}@keyframes fl{to{transform:scale(1.03);box-shadow:0 0 0 3px var(--g,var(--ac)),0 0 30px 8px color-mix(in srgb,var(--g,var(--ac)) 70%,transparent)}}
 .go{cursor:pointer}.go:hover{border-color:var(--ac)}
-@media (prefers-reduced-motion:reduce){.c.nx,.c.flash,.nxb i{animation:none}.c.nx{box-shadow:0 0 0 3px var(--g)}}
+/* Con "animazioni ridotte" (es. Windows con Effetti di animazione disattivati) niente movimento, ma il bagliore resta: è solo un cambio di luce */
+@media (prefers-reduced-motion:reduce){.c.flash{animation:flr .5s ease-in-out 4 alternate}@keyframes flr{to{box-shadow:0 0 0 3px var(--g,var(--ac)),0 0 30px 8px color-mix(in srgb,var(--g,var(--ac)) 70%,transparent)}}}
+/* Filtri: i menu non escono mai dallo schermo, anche con nomi lunghi */
+.bar .row select{max-width:100%;min-width:0;text-overflow:ellipsis}
+@media (max-width:600px){.bar .row select{flex:1 1 140px;width:0}}
 </style></head><body><div class="w">
 <header class="hero"><img src="/icon-192.png" width="46" height="46" style="border-radius:11px" alt=""><h1>Scadenzario Globale<br><small>Scadenze a lungo termine collegate alle norme</small></h1>
 <button id="bAs" class="s">🚗 Veicoli e impianti</button><button id="bPk" class="s">📦 Lista a parte</button><button id="bIcs" class="s">📅 Calendario</button><button id="bQr" class="s">📱 QR</button><button id="bNot" class="s">🔔 Avvisi</button><button id="bExp" class="s">⬇ Backup</button><button id="bImp" class="s">⬆ Ripristina</button>
